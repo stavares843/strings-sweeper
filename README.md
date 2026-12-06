@@ -143,6 +143,10 @@ The `unused-strings` plugin runs `strings-sweeper` for you and handles the part 
 
 Run `/unused-strings`, or ask something like "which localized strings are unused?". To check only some files, pass them: `/unused-strings App/en.lproj/Localizable.strings`.
 
+<p align="center">
+  <img width="720" alt="Example run of /unused-strings on a sample project: strings-sweeper finds 18 unused keys, Claude checks them across the repo and reads the code behind the 6 unsure keys, then shows each key with its evidence and asks before removing" src="docs/unused-strings.gif"/>
+</p>
+
 ### What it does
 
 1. Installs `strings-sweeper` if it is missing (asks first), finds every localization file in every language, and picks the project folder to scan.
