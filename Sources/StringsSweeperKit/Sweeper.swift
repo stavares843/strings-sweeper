@@ -16,11 +16,14 @@ public enum Sweeper {
         let patterns = usage.interpolations.compactMap(pattern(for:))
         var result = Classification()
         for key in keys.sorted() {
+            // SwiftUI and String(localized:) escape a literal "%" as "%%" in the key,
+            // so `Text("50% off \(x)")` looks up "50%% off %@".
+            let variants = key.contains("%%") ? [key, key.replacingOccurrences(of: "%%", with: "%")] : [key]
             if prefixes.contains(where: key.hasPrefix) {
                 result.ignored.append(key)
-            } else if usage.literals.contains(key) {
+            } else if variants.contains { usage.literals.contains($0) } {
                 result.used.append(key)
-            } else if patterns.contains(where: { $0.matches(key) }) {
+            } else if patterns.contains(where: { pattern in variants.contains(where: pattern.matches) }) {
                 result.unsure.append(key)
             } else {
                 result.unused.append(key)

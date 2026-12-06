@@ -168,6 +168,16 @@ final class StringsSweeperTests: XCTestCase {
         XCTAssertEqual(result.unsure, ["Hello %@", "dyn_blue", "dyn_red"])
     }
 
+    func testEscapedPercentInInterpolatedKeyIsUnsure() {
+        var usage = Usage()
+        usage.interpolations = [["Save 50% on ", ""]]
+        usage.literals = ["100% done"]
+        let result = Sweeper.classify(keys: ["Save 50%% on %@", "100%% done", "other"], usage: usage)
+        XCTAssertEqual(result.unsure, ["Save 50%% on %@"])
+        XCTAssertEqual(result.used, ["100%% done"])
+        XCTAssertEqual(result.unused, ["other"])
+    }
+
     func testInterpolationWithoutStaticTextIsIgnored() {
         var usage = Usage()
         usage.interpolations = [["", "_", ""]]
