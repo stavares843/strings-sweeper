@@ -18,7 +18,7 @@
 
 Supported localization files: `.strings`, `.stringsdict` and `.xcstrings` (String Catalogs).
 
-Scanned source files: `.swift`, `.m`, `.mm`, `.h`, `.storyboard` and `.xib`. The folders `.build`, `DerivedData`, `Pods`, `Carthage`, `node_modules` and `.git` are skipped.
+Scanned source files: `.swift`, `.m`, `.mm`, `.h`, `.storyboard`, `.xib` and `.plist` (keys and values of `Info.plist` and similar count as used, so `InfoPlist.strings` works). The folders `.build`, `DerivedData`, `Pods`, `Carthage`, `node_modules` and `.git` are skipped.
 
 By default it only lists keys. Nothing is changed unless you pass `--remove`.
 

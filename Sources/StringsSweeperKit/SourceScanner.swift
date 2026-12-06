@@ -13,7 +13,7 @@ public struct Usage {
 }
 
 public enum SourceScanner {
-    public static let sourceExtensions: Set<String> = ["swift", "m", "mm", "h", "storyboard", "xib"]
+    public static let sourceExtensions: Set<String> = ["swift", "m", "mm", "h", "storyboard", "xib", "plist"]
     public static let skippedDirectories: Set<String> = [".build", "DerivedData", "Pods", "Carthage", "node_modules", ".git"]
 
     public static func scan(project: String) throws -> Usage {
@@ -33,9 +33,20 @@ public enum SourceScanner {
                 continue
             }
             let ext = url.pathExtension.lowercased()
-            guard sourceExtensions.contains(ext),
-                  let data = FileManager.default.contents(atPath: url.path),
-                  let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .utf16) else {
+            guard sourceExtensions.contains(ext), let data = FileManager.default.contents(atPath: url.path) else {
+                continue
+            }
+            // Info.plist and Settings.bundle plists: their keys and values are the
+            // keys of InfoPlist.strings and Root.strings.
+            if ext == "plist" {
+                guard let object = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil) else {
+                    continue
+                }
+                usage.sourceFileCount += 1
+                usage.literals.formUnion(plistStrings(in: object))
+                continue
+            }
+            guard let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .utf16) else {
                 continue
             }
             usage.sourceFileCount += 1
@@ -117,6 +128,20 @@ public enum SourceScanner {
             i += 1
         }
         return result
+    }
+
+    /// Every key and string value in a property list.
+    static func plistStrings(in object: Any) -> [String] {
+        switch object {
+        case let string as String:
+            return [string]
+        case let dictionary as [String: Any]:
+            return Array(dictionary.keys) + dictionary.values.flatMap(plistStrings(in:))
+        case let array as [Any]:
+            return array.flatMap(plistStrings(in:))
+        default:
+            return []
+        }
     }
 
     // MARK: - Helpers

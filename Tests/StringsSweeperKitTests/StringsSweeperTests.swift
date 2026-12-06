@@ -140,6 +140,18 @@ final class StringsSweeperTests: XCTestCase {
         XCTAssertTrue(try classify("en.lproj/Localizable.strings").used.contains("comment_only"))
     }
 
+    func testInfoPlistKeysCountAsUsed() throws {
+        let plist: [String: Any] = ["NSCameraUsageDescription": "Camera", "CFBundleName": "App"]
+        try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
+            .write(to: URL(fileURLWithPath: path("Info.plist")))
+        let strings = try write("\"NSCameraUsageDescription\" = \"Kamera\";\n\"CFBundleName\" = \"App\";\n",
+                                to: "en.lproj/InfoPlist.strings")
+        let result = Sweeper.classify(keys: try LocalizationFile(path: strings).keys,
+                                      usage: try SourceScanner.scan(project: project.path))
+        XCTAssertEqual(result.unused, [])
+        XCTAssertEqual(result.used, ["CFBundleName", "NSCameraUsageDescription"])
+    }
+
     func testCodeLiteralParts() {
         let literals = SourceScanner.codeLiterals(in: #"""
         let a = "plain \"q\""
