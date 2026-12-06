@@ -16,3 +16,19 @@ jobs:
         run: swift build
       - name: Test
         run: swift test
+
+  # Checks that `mint install` works as the README says, built from this commit.
+  mint-install:
+    runs-on: macos-26
+    steps:
+      - name: Install Mint
+        run: brew install mint
+      - name: Install strings-sweeper with Mint
+        env:
+          REF: ${{ github.event.pull_request.head.sha || github.sha }}
+          REPO: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+        run: mint install "$REPO@$REF"
+      - name: Run it
+        run: |
+          export PATH="$HOME/.mint/bin:$PATH"
+          strings-sweeper --help
