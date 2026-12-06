@@ -1,0 +1,16 @@
+{
+  "name": "strings-sweeper",
+  "description": "Localization cleanup for iOS and macOS projects in Claude Code.",
+  "owner": {
+    "name": "Sara Tavares",
+    "url": "https://github.com/stavares843"
+  },
+  "plugins": [
+    {
+      "name": "unused-strings",
+      "description": "Finds unused localization keys in iOS and macOS projects with strings-sweeper, reads the code to decide the keys it cannot (keys built at runtime), and removes only what you approve.",
+      "source": "./",
+      "category": "development"
+    }
+  ]
+}
