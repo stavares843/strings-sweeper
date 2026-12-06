@@ -42,13 +42,14 @@ mint install stavares843/strings-sweeper
 ## Usage
 
 ```
-strings-sweeper [--project PATH] [--remove] [--ignore PREFIX ...] [--json] <file ...>
+strings-sweeper [--project PATH] [--remove] [--remove-unsure KEY ...] [--ignore PREFIX ...] [--json] <file ...>
 ```
 
 | Option | What it does |
 | --- | --- |
 | `--project PATH` | Folder to scan for source files. Defaults to the current directory, so either run it from your project root or pass this. |
 | `--remove` | Remove the unused keys. Each file is saved as `FILE.bak` first. |
+| `--remove-unsure KEY` | With `--remove`, also remove this unsure key, once you have checked that nothing builds it. Refuses keys that are not unsure. Can be repeated. |
 | `--ignore PREFIX` | Skip keys starting with `PREFIX`, for keys built at runtime. Can be repeated. |
 | `--json` | Print the result as JSON. |
 
@@ -127,6 +128,29 @@ It is a text scan, not a compiler, so check the list before removing anything an
 - **Xcode String Catalogs** (`.xcstrings`): Xcode extracts keys from your code when it builds and marks keys it no longer finds as stale. It does not delete them for you. If your project already uses String Catalogs, that may be all you need. `strings-sweeper` can still list or remove the stale keys from the command line or CI.
 - [Localinter](https://github.com/ByteriX/Localinter), [go-xc-strings](https://github.com/phillippbertram/go-xc-strings), [StringsLint](https://github.com/dral3x/StringsLint) and [LocalizeCleaner](https://github.com/Salmik/LocalizeCleaner) solve similar problems with different trade-offs. Have a look at them if this one does not fit your project.
 
+## Claude Code plugin
+
+The `unused-strings` plugin runs `strings-sweeper` for you and handles the part a text scan cannot: keys built at runtime. For each unsure key, Claude reads the code that builds it (for example `"color_\(swatch)"` and the `Swatch` enum) and decides whether the key can still be produced. Nothing is removed until you approve the list.
+
+### Install
+
+```
+/plugin marketplace add stavares843/strings-sweeper
+/plugin install unused-strings@strings-sweeper
+```
+
+### Use
+
+Run `/unused-strings`, or ask something like "which localized strings are unused?". To check only some files, pass them: `/unused-strings App/en.lproj/Localizable.strings`.
+
+### What it does
+
+1. Installs `strings-sweeper` if it is missing (asks first), finds every localization file in every language, and picks the project folder to scan.
+2. Runs a dry run and double checks each unused key against the whole repository, including generated code and resources the scanner does not read.
+3. Reads the code behind each unsure key and marks it used, dead or unknown.
+4. Shows a table with the evidence for each key and asks which ones to remove.
+5. Removes the approved keys with `--remove` and `--remove-unsure`, then checks every changed file still parses and shows the diff.
+
 ## Upgrading from the single-file script
 
 Earlier versions were a single `strings-sweeper.swift` script that you copied into your project and ran with `swift strings-sweeper.swift --lang FILE`. That script has been replaced by this package. `--lang FILE` is now just `FILE`, and the default is a dry run.
@@ -135,6 +159,17 @@ Earlier versions were a single `strings-sweeper.swift` script that you copied in
 
 ```sh
 swift test
+```
+
+Repo layout:
+
+```
+Sources/StringsSweeperKit/        the library (parsing, scanning, removal)
+Sources/strings-sweeper/          the command line tool
+Tests/StringsSweeperKitTests/     tests and the fixture project
+skills/unused-strings/SKILL.md    what the Claude Code plugin does
+commands/unused-strings.md        the /unused-strings command
+.claude-plugin/                   plugin and marketplace manifests
 ```
 
 The tests use the fixture project in `Tests/StringsSweeperKitTests/Fixtures`.
