@@ -93,6 +93,11 @@ public enum SourceScanner {
 
         while i < c.count {
             guard c[i] == "\"" else { i += 1; continue }
+            // Objective-C character literal '"' or '\"', not the start of a string.
+            if i > 0, c[i - 1] == "'" || c[i - 1] == "\\", i + 1 < c.count, c[i + 1] == "'" {
+                i += 2
+                continue
+            }
 
             // Multi-line literals are skipped: keys are single-line strings.
             if i + 2 < c.count, c[i + 1] == "\"", c[i + 2] == "\"" {
@@ -208,6 +213,15 @@ public enum SourceScanner {
                 return String(Character(scalar))
             }
             return "\\u"
+        case "u", "U":
+            // Objective-C universal character names: \u00e9 and \U0001F600.
+            let width = next == "u" ? 4 : 8
+            if i + width <= c.count, c[i..<i + width].allSatisfy(\.isHexDigit),
+               let value = UInt32(String(c[i..<i + width]), radix: 16), let scalar = Unicode.Scalar(value) {
+                i += width
+                return String(Character(scalar))
+            }
+            return String(next)
         default: return String(next)
         }
     }

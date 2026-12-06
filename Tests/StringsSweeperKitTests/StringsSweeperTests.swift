@@ -176,6 +176,15 @@ final class StringsSweeperTests: XCTestCase {
         XCTAssertEqual(literals, [["plain \"q\""], ["Hello ", " and ", "!"], ["objc"]])
     }
 
+    func testObjectiveCCharacterLiteralsAndUniversalCharacterNames() {
+        let literals = SourceScanner.codeLiterals(in: #"""
+        if (c == '"') { s = NSLocalizedString(@"after_quote", nil); }
+        if (c == '\"') { s = NSLocalizedString(@"after_escaped", nil); }
+        t = NSLocalizedString(@"caf\u00e9 \U0001F600", nil);
+        """#)
+        XCTAssertEqual(literals, [["after_quote"], ["after_escaped"], ["caf\u{e9} \u{1F600}"]])
+    }
+
     // MARK: - Interpolation
 
     func testInterpolatedKeysAreUnsure() throws {
