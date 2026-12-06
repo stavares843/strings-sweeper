@@ -1,0 +1,24 @@
+/* Used via NSLocalizedString */
+"ns_key" = "NS";
+"loc_key" = "Localized";
+"text_key" = "SwiftUI";
+"Hello %@" = "Hello %@";
+"objc_key" = "ObjC";
+"sb_key" = "Storyboard";
+"xib_key" = "Xib";
+"dyn_red" = "Red";
+"dyn_blue" = "Blue";
+"unused_key" = "Unused";
+"title" = "Title";
+"title_long" = "Long";
+"compact"="NoSpaces";
+"multi" = "line one
+line two";
+"comment_only" = "only in comment";
+"a = b" = "eq in key";
+// line comment
+"toast_actions_x" = "toast";
+"esc \"q\"" = "escaped";
+"pods_only" = "Pods";
+"build_only" = "Build";
+"derived_only" = "Derived";
