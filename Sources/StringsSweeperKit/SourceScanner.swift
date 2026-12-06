@@ -22,15 +22,38 @@ public enum SourceScanner {
         guard FileManager.default.fileExists(atPath: root.path, isDirectory: &isDirectory), isDirectory.boolValue else {
             throw SweeperError.usage("project path is not a directory: \(project)")
         }
-        guard let enumerator = FileManager.default.enumerator(at: root, includingPropertiesForKeys: [.isDirectoryKey]) else {
+        guard FileManager.default.isReadableFile(atPath: root.path) else {
             throw SweeperError.unreadable(project)
         }
 
         var usage = Usage()
+        // The enumerator does not follow symlinked folders, so they are queued here.
+        var folders = [root.resolvingSymlinksInPath()]
+        var visited: [String] = []
+        while let folder = folders.popLast() {
+            let folderPath = folder.path
+            if visited.contains(where: { folderPath == $0 || folderPath.hasPrefix($0 + "/") }) { continue }
+            visited.append(folderPath)
+            guard let enumerator = FileManager.default.enumerator(
+                at: folder, includingPropertiesForKeys: [.isSymbolicLinkKey]
+            ) else { continue }
+            scan(enumerator, into: &usage, linkedFolders: &folders)
+        }
+        return usage
+    }
+
+    static func scan(_ enumerator: FileManager.DirectoryEnumerator, into usage: inout Usage, linkedFolders: inout [URL]) {
         for case let url as URL in enumerator {
             if skippedDirectories.contains(url.lastPathComponent) {
                 enumerator.skipDescendants()
                 continue
+            }
+            if (try? url.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink) == true {
+                var isDirectory: ObjCBool = false
+                if FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory), isDirectory.boolValue {
+                    linkedFolders.append(url.resolvingSymlinksInPath())
+                    continue
+                }
             }
             let ext = url.pathExtension.lowercased()
             guard sourceExtensions.contains(ext), let data = FileManager.default.contents(atPath: url.path) else {
@@ -59,7 +82,6 @@ public enum SourceScanner {
                 }
             }
         }
-        return usage
     }
 
     /// String literals in Swift or Objective-C source. Each literal is returned as

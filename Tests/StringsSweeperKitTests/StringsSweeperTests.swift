@@ -135,6 +135,21 @@ final class StringsSweeperTests: XCTestCase {
         XCTAssertTrue(result.unused.contains("derived_only"))
     }
 
+    func testSymlinkedSourceFolderIsScanned() throws {
+        let shared = FileManager.default.temporaryDirectory.appendingPathComponent("shared-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: shared, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: shared) }
+        try Data("let s = NSLocalizedString(\"unused_key\", comment: \"\")\n".utf8)
+            .write(to: shared.appendingPathComponent("Shared.swift"))
+        try FileManager.default.createSymbolicLink(at: project.appendingPathComponent("Shared"), withDestinationURL: shared)
+        // A link back into the project must not loop or count files twice.
+        try FileManager.default.createSymbolicLink(at: project.appendingPathComponent("Loop"), withDestinationURL: project)
+
+        let usage = try SourceScanner.scan(project: project.path)
+        XCTAssertTrue(usage.literals.contains("unused_key"))
+        XCTAssertEqual(usage.sourceFileCount, 8)
+    }
+
     func testKeyOnlyInCommentCountsAsUsed() throws {
         // Known limitation: comments are not stripped, so this errs on the side of keeping.
         XCTAssertTrue(try classify("en.lproj/Localizable.strings").used.contains("comment_only"))
