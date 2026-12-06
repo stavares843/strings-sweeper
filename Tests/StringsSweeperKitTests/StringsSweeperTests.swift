@@ -276,6 +276,34 @@ final class StringsSweeperTests: XCTestCase {
         XCTAssertEqual(run(["--project", project.path, file]).status, 0)
     }
 
+    func testRemoveUnsureRemovesOnlyTheGivenUnsureKey() throws {
+        let file = path("en.lproj/Localizable.strings")
+        let (status, output) = run(["--project", project.path, "--remove", "--remove-unsure", "dyn_red", "--json", file])
+        XCTAssertEqual(status, 0)
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(output.utf8)) as? [String: Any])
+        let report = try XCTUnwrap((json["files"] as? [[String: Any]])?.first)
+        XCTAssertEqual(report["removedUnsure"] as? [String], ["dyn_red"])
+        XCTAssertEqual(report["unsure"] as? [String], ["Hello %@", "dyn_blue"])
+
+        let keys = try LocalizationFile(path: file).keys
+        XCTAssertFalse(keys.contains("dyn_red"))
+        XCTAssertTrue(keys.contains("dyn_blue"))
+        XCTAssertTrue(keys.contains("Hello %@"))
+    }
+
+    func testRemoveUnsureRefusesKeysThatAreNotUnsure() throws {
+        let file = path("en.lproj/Localizable.strings")
+        let before = try Data(contentsOf: URL(fileURLWithPath: file))
+        let used = try XCTUnwrap(try classify("en.lproj/Localizable.strings").used.first)
+        XCTAssertEqual(run(["--project", project.path, "--remove", "--remove-unsure", used, file]).status, 2)
+        XCTAssertEqual(run(["--project", project.path, "--remove", "--remove-unsure", "no_such_key", file]).status, 2)
+        XCTAssertEqual(try Data(contentsOf: URL(fileURLWithPath: file)), before)
+    }
+
+    func testRemoveUnsureNeedsRemove() {
+        XCTAssertThrowsError(try CLI.parse(["--remove-unsure", "dyn_red", "x.strings"]))
+    }
+
     func testIgnorePrefix() throws {
         let result = try classify("en.lproj/Localizable.strings", ignoring: ["toast_actions"])
         XCTAssertEqual(result.ignored, ["toast_actions_x"])
